@@ -5,8 +5,11 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,47 +24,116 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Controlador REST encargado de gestionar las solicitudes HTTP relacionadas
- * con los eventos.
+ * Expone los endpoints REST para gestionar los eventos.
  *
- * Recibe las peticiones del cliente, delega las operaciones al servicio
- * correspondiente y devuelve las respuestas utilizando DTOs.
+ * Recibe las solicitudes HTTP, delega las operaciones al servicio
+ * y utiliza DTOs para controlar los datos que entran y salen de la API.
  */
-@RestController // Identifica esta clase como un controlador REST que devuelve datos directamente en el cuerpo de la respuesta.
-@RequestMapping("/api/v1/events") // Define la ruta base que compartirán todos los endpoints de este controlador.
-@RequiredArgsConstructor // Lombok genera un constructor con los atributos final para permitir la inyección de dependencias.
+@RestController // Permite que Spring gestione esta clase como controlador REST y convierta sus respuestas en datos HTTP.
+@RequestMapping("/api/v1/events") // Define la ruta base compartida por todos los endpoints de eventos.
+@RequiredArgsConstructor // Lombok genera el constructor necesario para inyectar las dependencias declaradas como final.
 public class EventController {
 
-    // Servicio encargado de ejecutar la lógica de negocio relacionada con los eventos.
+    // Centraliza el acceso a las operaciones de negocio relacionadas con los eventos.
     private final IEventService eventService;
 
-    // Mapper encargado de convertir las entidades Event en sus respectivos DTOs y viceversa.
+    // Separa las entidades internas de los DTOs que utiliza la API.
     private final EventMapper eventMapper;
 
-    @GetMapping // Asocia este método con las solicitudes HTTP GET para consultar los eventos.
+    /**
+     * Obtiene todos los eventos registrados.
+     *
+     * @return lista de eventos en formato de respuesta DTO.
+     */
+    @GetMapping
     public List<EventResponseDto> getAllEvents() {
 
-        // Obtiene todos los eventos mediante la capa de servicios.
+        // El servicio obtiene las entidades desde la capa de negocio.
         List<Event> events = eventService.findAll();
 
-        // Convierte las entidades obtenidas en DTOs para devolver únicamente los datos que expone la API.
+        // Se transforman las entidades en DTOs para exponer únicamente los datos definidos por la API.
         return eventMapper.toEventResponseDtoList(events);
     }
 
-    @PostMapping // Asocia este método con las solicitudes HTTP POST para registrar un nuevo evento.
+    /**
+     * Registra un nuevo evento.
+     *
+     * @param requestDto datos del evento recibidos en la solicitud.
+     * @return evento creado con estado HTTP 201 (CREATED).
+     */
+    @PostMapping
     public ResponseEntity<EventResponseDto> createEvent(
             @Valid @RequestBody EventRequestDto requestDto) {
 
-        // Activa las validaciones del DTO y convierte los datos recibidos en una entidad Event.
+        // @RequestBody convierte el JSON recibido en un DTO y @Valid ejecuta sus validaciones.
         Event eventToSave = eventMapper.toEntity(requestDto);
 
-        // Delega al servicio el almacenamiento del nuevo evento y obtiene la entidad guardada.
+        // El servicio se encarga de guardar el evento y devuelve la entidad persistida.
         Event eventSaved = eventService.save(eventToSave);
 
-        // Convierte la entidad guardada en un DTO para construir la respuesta de la API.
+        // Se convierte la entidad guardada al formato que la API entrega al cliente.
         EventResponseDto responseDto = eventMapper.toResponseDto(eventSaved);
 
-        // Devuelve el evento creado con el estado HTTP 201 CREATED.
+        // HTTP 201 indica que el recurso fue creado correctamente.
         return new ResponseEntity<>(responseDto, HttpStatus.CREATED);
+    }
+
+    /**
+     * Busca un evento por su identificador.
+     *
+     * @param id identificador del evento.
+     * @return evento encontrado con estado HTTP 200 (OK).
+     */
+    @GetMapping("/{id}")
+    public ResponseEntity<EventResponseDto> getEventById(@PathVariable Long id){
+
+        // @PathVariable obtiene el ID directamente de la URL.
+        Event event = eventService.findById(id);
+
+        // Se transforma la entidad en DTO para evitar exponer directamente el modelo interno.
+        EventResponseDto responseDto = eventMapper.toResponseDto(event);
+
+        return ResponseEntity.ok(responseDto);
+    }
+
+    /**
+     * Actualiza los datos de un evento existente.
+     *
+     * @param id identificador del evento que se desea actualizar.
+     * @param requestDto nuevos datos del evento.
+     * @return evento actualizado con estado HTTP 200 (OK).
+     */
+    @PutMapping("/{id}")
+    public ResponseEntity<EventResponseDto> updateEvent( @PathVariable Long id,
+                                                        @Valid @RequestBody EventRequestDto requestDto
+    ){
+
+        // Primero se recupera el evento existente para actualizarlo sin crear uno nuevo.
+        Event eventToUpdate = eventService.findById(id);
+
+        // Se aplican los datos recibidos sobre la entidad existente.
+        eventMapper.updateEventFromDto(requestDto, eventToUpdate);
+
+        // Se guardan los cambios y se obtiene la entidad actualizada.
+        Event updateEvent = eventService.save(eventToUpdate);
+
+        // Se devuelve el resultado en formato DTO para mantener el contrato de la API.
+        return ResponseEntity.ok(eventMapper.toResponseDto(updateEvent));
+    }
+
+    /**
+     * Elimina un evento por su identificador.
+     *
+     * @param id identificador del evento que se desea eliminar.
+     * @return respuesta HTTP 204 (NO CONTENT), sin cuerpo de respuesta.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteEvent(@PathVariable Long id){
+
+        // Delega al servicio la eliminación del evento identificado.
+        eventService.deleteById(id);
+
+        // HTTP 204 confirma la operación sin necesidad de devolver contenido.
+        return ResponseEntity.noContent().build();
     }
 }

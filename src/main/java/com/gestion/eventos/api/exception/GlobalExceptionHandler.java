@@ -48,4 +48,24 @@ public class GlobalExceptionHandler {
         // Devuelve la respuesta al cliente con el cuerpo construido y el estado HTTP 400.
         return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
     }
+
+    /**
+     * Gestiona las excepciones generadas cuando un recurso solicitado no existe.
+     *
+     * @param ex excepción que contiene el mensaje del recurso no encontrado.
+     * @return respuesta HTTP 404 (NOT FOUND) con información del error.
+     */
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<Object> handleResourceNotFoundException(ResourceNotFoundException ex){
+
+        // Construye una respuesta con información sobre el recurso que no se encontró.
+        Map<String, Object> body = new HashMap<>();
+
+        body.put("status", HttpStatus.NOT_FOUND.value());
+        body.put("error", "Not Found");
+        body.put("message", ex.getMessage());
+
+        // Informa al cliente que el recurso solicitado no existe mediante el estado HTTP 404.
+        return new ResponseEntity<>(body, HttpStatus.NOT_FOUND);
+    }
 }
