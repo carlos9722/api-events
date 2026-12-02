@@ -1,4 +1,3 @@
-
 package com.gestion.eventos.api.repository;
 
 import com.gestion.eventos.api.domain.User;
@@ -18,4 +17,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     // Busca un usuario por su nombre de usuario.
     // Optional permite representar un resultado que puede existir o no.
     Optional<User> findByUsername(String username);
+
+    // Comprueba si ya existe un usuario con el nombre de usuario indicado.
+    Boolean existsByUsername(String username);
+
+    // Comprueba si ya existe un usuario registrado con el correo electrónico indicado.
+    Boolean existsByEmail(String email);
 }

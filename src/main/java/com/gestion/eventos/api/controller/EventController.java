@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -46,13 +47,17 @@ public class EventController {
      * @return lista de eventos en formato de respuesta DTO.
      */
     @GetMapping
-    public List<EventResponseDto> getAllEvents() {
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    public ResponseEntity<List<EventResponseDto>> getAllEvents() {
 
         // El servicio obtiene las entidades desde la capa de negocio.
         List<Event> events = eventService.findAll();
 
-        // Se transforman las entidades en DTOs para exponer únicamente los datos definidos por la API.
-        return eventMapper.toEventResponseDtoList(events);
+        // Convierte las entidades Event en DTOs para exponer únicamente los datos definidos por la API.
+        List<EventResponseDto> responseDtos = eventMapper.toEventResponseDtoList(events);
+
+        // Devuelve la lista de eventos con el estado HTTP 200 (OK).
+        return ResponseEntity.ok(responseDtos);
     }
 
     /**
@@ -62,6 +67,7 @@ public class EventController {
      * @return evento creado con estado HTTP 201 (CREATED).
      */
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public ResponseEntity<EventResponseDto> createEvent(
             @Valid @RequestBody EventRequestDto requestDto) {
 
@@ -85,6 +91,7 @@ public class EventController {
      * @return evento encontrado con estado HTTP 200 (OK).
      */
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
     public ResponseEntity<EventResponseDto> getEventById(@PathVariable Long id){
 
         // @PathVariable obtiene el ID directamente de la URL.
@@ -104,6 +111,7 @@ public class EventController {
      * @return evento actualizado con estado HTTP 200 (OK).
      */
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public ResponseEntity<EventResponseDto> updateEvent( @PathVariable Long id,
                                                         @Valid @RequestBody EventRequestDto requestDto
     ){
@@ -128,6 +136,7 @@ public class EventController {
      * @return respuesta HTTP 204 (NO CONTENT), sin cuerpo de respuesta.
      */
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public ResponseEntity<Void> deleteEvent(@PathVariable Long id){
 
         // Delega al servicio la eliminación del evento identificado.
